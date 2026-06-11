@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos de cuidado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#F2F4F2; --surface:#FFFFFF; --ink:#1E2A2E; --muted:#5E6B6E;
+    --line:#E2E7E4; --accent:#2F7D6E; --accent-soft:#E3F0EC;
+    --manana-bg:#FBEFD8; --manana-ink:#9A6E22; --manana-line:#EBD9AE;
+    --tarde-bg:#F8E1D5; --tarde-ink:#B05A3C; --tarde-line:#EFC8B5;
+    --noche-bg:#E3E7F2; --noche-ink:#4A5A92; --noche-line:#CBD3E8;
+    --falta-bg:#F3F1EC; --falta-ink:#8A8470;
+    --radius:16px; --shadow:0 1px 2px rgba(30,42,46,.06), 0 8px 24px rgba(30,42,46,.05);
+  }
+  *{box-sizing:border-box} body{margin:0}
+  .wrap{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;padding:20px 14px 56px;-webkit-font-smoothing:antialiased}
+  .inner{max-width:940px;margin:0 auto}
+
+  header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.5rem;letter-spacing:-.02em;margin:0;line-height:1.05}
+  .save-state{font-size:.78rem;color:var(--muted);white-space:nowrap;transition:opacity .3s;min-height:1em}
+  .save-state.on{color:var(--accent)}
+  .sub{font-size:.85rem;color:var(--muted);margin:3px 0 20px}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  @media (max-width:760px){.grid{grid-template-columns:1fr;gap:26px}}
+
+  .panel-ttl{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1rem;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .panel-ttl .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+  /* day navigator */
+  .daynav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .arrow{border:1px solid var(--line);background:var(--surface);width:38px;height:38px;border-radius:11px;cursor:pointer;color:var(--ink);font-size:1.2rem;line-height:1;display:flex;align-items:center;justify-content:center;flex:none}
+  .arrow:hover{background:var(--accent-soft);border-color:var(--accent-soft)}
+  .arrow:disabled{opacity:.32;cursor:default;background:var(--surface);border-color:var(--line)}
+  .daynav .now{flex:1;text-align:center}
+  .daynav .now .d1{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.08rem;text-transform:capitalize;line-height:1.1}
+  .daynav .now .d2{font-size:.78rem;color:var(--muted)}
+  .hoy{font-size:.74rem;color:var(--accent);background:var(--accent-soft);border:none;padding:5px 10px;border-radius:8px;cursor:pointer;font-weight:600;font-family:inherit}
+
+  /* shift cards (editor) */
+  .shift{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+  .shift .bar{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .pill{font-size:.72rem;font-weight:600;padding:4px 10px;border-radius:999px}
+  .shift .range{font-size:.8rem;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+  .m .pill{background:var(--manana-bg);color:var(--manana-ink)} .m{border-left:4px solid var(--manana-line)}
+  .t .pill{background:var(--tarde-bg);color:var(--tarde-ink)} .t{border-left:4px solid var(--tarde-line)}
+  .n .pill{background:var(--noche-bg);color:var(--noche-ink)} .n{border-left:4px solid var(--noche-line)}
+  label.fld{display:block;font-size:.74rem;color:var(--muted);margin:0 0 4px;font-weight:500}
+  input.who,textarea.note{width:100%;font-family:inherit;font-size:.95rem;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#FCFDFC;transition:border-color .12s,box-shadow .12s}
+  input.who{margin-bottom:10px}
+  textarea.note{resize:vertical;min-height:40px;line-height:1.4}
+  input.who:focus,textarea.note:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  input.who::placeholder,textarea.note::placeholder{color:#A8B2B0}
+
+  /* agenda panel */
+  .agendaHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .weeklbl{font-size:.8rem;color:var(--muted)}
+  .arrow.sm{width:30px;height:30px;font-size:1rem;border-radius:9px}
+  .agenda{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .aday{border-bottom:1px solid var(--line);padding:10px 14px 11px;cursor:pointer;transition:background .12s}
+  .aday:last-child{border-bottom:none}
+  .aday:hover{background:#FAFBFA}
+  .aday.sel{background:var(--accent-soft)}
+  .aday .dh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+  .aday .dh .dd{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:.92rem;text-transform:capitalize}
+  .aday .dh .dm{font-size:.72rem;color:var(--muted)}
+  .aday.istoday .dd{color:var(--accent)}
+  .slot{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:.85rem}
+  .slot .tag{font-size:.66rem;font-weight:600;padding:2px 7px;border-radius:6px;flex:none;width:62px;text-align:center}
+  .slot.m .tag{background:var(--manana-bg);color:var(--manana-ink)}
+  .slot.t .tag{background:var(--tarde-bg);color:var(--tarde-ink)}
+  .slot.n .tag{background:var(--noche-bg);color:var(--noche-ink)}
+  .slot .nm{font-weight:500}
+  .slot.empty .nm{color:var(--falta-ink);font-weight:400;font-style:italic}
+  .slot .note-mini{color:var(--muted);font-size:.75rem;margin-left:auto;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .setup{background:#FFF7E8;border:1px solid var(--manana-line);color:var(--manana-ink);border-radius:var(--radius);padding:14px 16px;font-size:.9rem;line-height:1.5}
+  .setup code{background:#fff;border:1px solid var(--manana-line);padding:1px 5px;border-radius:5px;font-size:.85em}
+  .footnote{font-size:.76rem;color:var(--muted);text-align:center;margin-top:26px;line-height:1.5}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="inner">
+  <header class="top">
+    <h1>Turnos de cuidado</h1>
+    <span class="save-state" id="saveState"></span>
+  </header>
+  <p class="sub">Mañana 8:00–13:00 · Tarde 13:00–20:00 · Noche 20:00–8:00. Se guarda solo y todos ven lo mismo. Puedes retroceder hasta el 8 de junio.</p>
+
+  <div class="grid">
+    <!-- EDITOR -->
+    <section>
+      <h2 class="panel-ttl"><span class="dot"></span>Asignar turno</h2>
+      <div class="daynav">
+        <button class="arrow" id="prevDay" aria-label="Día anterior">‹</button>
+        <div class="now">
+          <div class="d1" id="navD1"></div>
+          <div class="d2"><button class="hoy" id="hoyBtn">Volver a hoy</button></div>
+        </div>
+        <button class="arrow" id="nextDay" aria-label="Día siguiente">›</button>
+      </div>
+      <div id="cards"></div>
+      <datalist id="nombres"></datalist>
+    </section>
+
+    <!-- AGENDA PANEL -->
+    <section>
+      <div class="agendaHead">
+        <h2 class="panel-ttl" style="margin:0"><span class="dot"></span>Agenda</h2>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="arrow sm" id="prevWeek" aria-label="Semana anterior">‹</button>
+          <span class="weeklbl" id="weekLbl"></span>
+          <button class="arrow sm" id="nextWeek" aria-label="Semana siguiente">›</button>
+        </div>
+      </div>
+      <div class="agenda" id="agenda"></div>
+    </section>
+  </div>
+
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  1) PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO FIREBASE            ║
+   ║     La copias desde la consola de Firebase (ver instrucciones).   ║
+   ║     Reemplaza CADA "PEGA-AQUI" por el valor real entre comillas.  ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+const firebaseConfig = {
+  apiKey: "PEGA-AQUI",
+  authDomain: "PEGA-AQUI",
+  databaseURL: "PEGA-AQUI",
+  projectId: "PEGA-AQUI",
+  storageBucket: "PEGA-AQUI",
+  messagingSenderId: "PEGA-AQUI",
+  appId: "PEGA-AQUI"
+};
+/* ── No necesitas tocar nada debajo de esta línea ── */
+
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const TURNOS=[
+  {id:'manana',cls:'m',ttl:'Mañana',tag:'Mañana',range:'8:00 – 13:00'},
+  {id:'tarde', cls:'t',ttl:'Tarde', tag:'Tarde', range:'13:00 – 20:00'},
+  {id:'noche', cls:'n',ttl:'Noche', tag:'Noche', range:'20:00 – 8:00'}
+];
+// 8 de junio de 2026: primer día con turnos registrables (para ver quién cuidó antes de hoy)
+const INICIO=new Date(2026,5,8); INICIO.setHours(0,0,0,0);
+
+function keyOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fromKey(k){const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);}
+function startOfWeek(d){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x;}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function emptyDay(){return{manana:{who:'',note:''},tarde:{who:'',note:''},noche:{who:'',note:''}};}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function normalize(o){const b=emptyDay();for(const t of ['manana','tarde','noche'])if(o&&o[t]){b[t].who=o[t].who||'';b[t].note=o[t].note||'';}return b;}
+
+const state={days:{},selected:keyOf(new Date()),weekStart:startOfWeek(new Date()),nombres:new Set()};
+const timers={}; let saveSeq=0; let db=null;
+
+function ensureDay(k){ if(!state.days[k]) state.days[k]=emptyDay(); return state.days[k]; }
+function getDay(k){ return state.days[k] || emptyDay(); }
+function collect(day){for(const t of ['manana','tarde','noche']){const w=(day[t].who||'').trim();if(w)state.nombres.add(w);}}
+function setSave(t,ok){const e=document.getElementById('saveState');e.textContent=t;e.classList.toggle('on',!!ok);}
+function editorFocused(){const a=document.activeElement;const c=document.getElementById('cards');return !!(c&&a&&c.contains(a));}
+
+function scheduleSave(k){clearTimeout(timers[k]);setSave('Guardando…',false);timers[k]=setTimeout(()=>save(k),550);}
+function flush(k){ if(timers[k]){clearTimeout(timers[k]);timers[k]=null;save(k);} }
+async function save(k){
+  if(!db)return;
+  const id=++saveSeq;
+  try{
+    await set(ref(db,'turnos/'+k), state.days[k]);
+    if(id===saveSeq){setSave('Guardado',true);setTimeout(()=>{if(id===saveSeq)setSave('',true);},1500);}
+  }catch(e){setSave('No se pudo guardar, reintenta',false);}
+}
+
+function refreshNombres(){const dl=document.getElementById('nombres');dl.innerHTML='';[...state.nombres].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const o=document.createElement('option');o.value=n;dl.appendChild(o);});}
+
+function renderEditor(){
+  const k=state.selected,day=getDay(k),d=fromKey(k),today=keyOf(new Date());
+  document.getElementById('navD1').textContent=`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  document.getElementById('hoyBtn').style.visibility=(k===today)?'hidden':'visible';
+  document.getElementById('prevDay').disabled=(k===keyOf(INICIO));
+  const box=document.getElementById('cards');box.innerHTML='';
+  TURNOS.forEach(t=>{
+    const c=document.createElement('div');c.className='shift '+t.cls;
+    c.innerHTML=`<div class="bar"><span class="pill">${t.ttl}</span><span class="range">${t.range}</span></div>
+      <label class="fld">Quién cubre el turno</label>
+      <input class="who" type="text" list="nombres" placeholder="Nombre" value="${esc(day[t.id].who)}">
+      <label class="fld">Notas (medicación, qué llevar, novedades)</label>
+      <textarea class="note" placeholder="Opcional">${esc(day[t.id].note)}</textarea>`;
+    const who=c.querySelector('.who'),note=c.querySelector('.note');
+    who.addEventListener('input',()=>{ensureDay(k)[t.id].who=who.value;const w=who.value.trim();if(w)state.nombres.add(w);scheduleSave(k);refreshNombres();renderAgenda();});
+    note.addEventListener('input',()=>{ensureDay(k)[t.id].note=note.value;scheduleSave(k);renderAgenda();});
+    who.addEventListener('blur',()=>flush(k));
+    note.addEventListener('blur',()=>flush(k));
+    box.appendChild(c);
+  });
+  refreshNombres();
+}
+
+function renderAgenda(){
+  const ws=state.weekStart,we=addDays(ws,6),today=keyOf(new Date());
+  document.getElementById('weekLbl').textContent= ws.getMonth()===we.getMonth()
+    ? `${ws.getDate()}–${we.getDate()} ${MESES[we.getMonth()].slice(0,3)}`
+    : `${ws.getDate()} ${MESES[ws.getMonth()].slice(0,3)} – ${we.getDate()} ${MESES[we.getMonth()].slice(0,3)}`;
+  const keys=[];for(let i=0;i<7;i++)keys.push(keyOf(addDays(ws,i)));
+  document.getElementById('prevWeek').disabled=(keyOf(ws)<=keyOf(INICIO));
+  const ag=document.getElementById('agenda');ag.innerHTML='';
+  keys.forEach(k=>{
+    const d=fromKey(k),day=getDay(k);
+    const el=document.createElement('div');
+    el.className='aday'+(k===state.selected?' sel':'')+(k===today?' istoday':'');
+    let slots='';
+    TURNOS.forEach(t=>{
+      const who=(day[t.id].who||'').trim(),note=(day[t.id].note||'').trim();
+      slots+=`<div class="slot ${t.cls}${who?'':' empty'}">
+        <span class="tag">${t.tag}</span>
+        <span class="nm">${who?esc(who):'Falta cubrir'}</span>
+        ${note?`<span class="note-mini">${esc(note)}</span>`:''}
+      </div>`;
+    });
+    el.innerHTML=`<div class="dh"><span class="dd">${DIAS[d.getDay()]} ${d.getDate()}</span><span class="dm">${MESES[d.getMonth()]}</span></div>${slots}`;
+    el.onclick=()=>{state.selected=k;renderEditor();renderAgenda();};
+    ag.appendChild(el);
+  });
+}
+
+function goDay(n){
+  const minK=keyOf(INICIO);
+  let nk=keyOf(addDays(fromKey(state.selected),n));
+  if(nk<minK)nk=minK;
+  state.selected=nk;
+  const sel=fromKey(nk),ws=fromKey(keyOf(state.weekStart));
+  if(sel<ws||sel>addDays(ws,6))state.weekStart=startOfWeek(sel);
+  renderEditor();renderAgenda();
+}
+document.getElementById('prevDay').onclick=()=>goDay(-1);
+document.getElementById('nextDay').onclick=()=>goDay(1);
+document.getElementById('hoyBtn').onclick=()=>{state.selected=keyOf(new Date());state.weekStart=startOfWeek(new Date());renderEditor();renderAgenda();};
+document.getElementById('prevWeek').onclick=()=>{const minK=keyOf(INICIO);let nws=addDays(state.weekStart,-7);if(keyOf(nws)<minK)nws=startOfWeek(INICIO);state.weekStart=nws;renderAgenda();};
+document.getElementById('nextWeek').onclick=()=>{state.weekStart=addDays(state.weekStart,7);renderAgenda();};
+
+// Primer dibujo (vacío); Firebase rellena los datos al conectar.
+renderEditor();renderAgenda();
+
+const NEEDS_CONFIG = JSON.stringify(firebaseConfig).includes("PEGA-AQUI");
+if(NEEDS_CONFIG){
+  document.getElementById('cards').innerHTML='<div class="setup"><strong>Falta conectar la base de datos.</strong><br>Abre este archivo y pega la configuración de tu proyecto Firebase arriba (donde dice <code>PEGA-AQUI</code>). Sigue las instrucciones que te entregaron.</div>';
+  setSave('Sin conexión',false);
+}else{
+  try{
+    const app=initializeApp(firebaseConfig);
+    db=getDatabase(app);
+    onValue(ref(db,'turnos'),(snap)=>{
+      const val=snap.val()||{};
+      Object.keys(val).forEach(k=>{
+        if(k===state.selected && editorFocused()) return; // no pisar lo que se está escribiendo
+        state.days[k]=normalize(val[k]); collect(state.days[k]);
+      });
+      refreshNombres();
+      renderAgenda();
+      if(!editorFocused()) renderEditor();
+    },(err)=>{
+      setSave('Error de conexión (revisa las reglas)',false);
+    });
+  }catch(e){
+    setSave('Configuración inválida',false);
+  }
+}
+</script>
+</body>
+</html>
